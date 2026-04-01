@@ -28,84 +28,126 @@ st.set_page_config(
 st.markdown("""
 <style>
     .stApp {
-        background: radial-gradient(1200px 500px at 10% -10%, #eef2ff 0%, #ffffff 40%) fixed;
+        background: #f5f7fb;
     }
 
     [data-testid="stHeader"] {
-        background: rgba(255, 255, 255, 0.65);
-        backdrop-filter: blur(8px);
+        background: rgba(245, 247, 251, 0.8);
+        backdrop-filter: blur(6px);
     }
 
-    /* Main header */
+    section[data-testid="stSidebar"] {
+        background: #ffffff;
+        border-right: 1px solid #e8ebf2;
+    }
+
+    .brand {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 0.2rem;
+    }
+    .brand-sub {
+        color: #6b7280;
+        font-size: 0.78rem;
+        margin-bottom: 1rem;
+    }
+    .sidebar-group-title {
+        color: #9ca3af;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+        margin-top: 1rem;
+        margin-bottom: 0.4rem;
+    }
+    .menu-item {
+        border: 1px solid #edf0f6;
+        border-radius: 10px;
+        padding: 8px 10px;
+        color: #1f2937;
+        background: #fff;
+        margin-bottom: 0.4rem;
+        font-size: 0.9rem;
+    }
+    .menu-item.active {
+        background: #eef2ff;
+        border-color: #c7d2fe;
+        font-weight: 600;
+    }
+    .session-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 10px;
+        background: #fbfcff;
+        margin-bottom: 0.8rem;
+    }
+
     .main-header {
-        background: linear-gradient(100deg, #4f46e5 0%, #7c3aed 52%, #db2777 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        font-size: 2.25rem;
-        font-weight: 900;
-        margin-bottom: 0;
-        letter-spacing: -0.4px;
+        color: #0f172a;
+        font-size: 2.7rem;
+        font-weight: 800;
+        text-align: center;
+        margin-bottom: 0.4rem;
     }
     .sub-header {
-        color: #5b6475;
+        color: #475569;
         font-size: 1.05rem;
-        margin-top: -6px;
-        margin-bottom: 12px;
+        text-align: center;
+        margin-bottom: 1.4rem;
+    }
+    .hero-icon {
+        width: 54px;
+        height: 54px;
+        margin: 0 auto 0.8rem auto;
+        border-radius: 14px;
+        background: linear-gradient(140deg, #0f172a 0%, #1e293b 70%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #34d399;
+        font-size: 1.2rem;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+    }
+    .center-wrap {
+        max-width: 980px;
+        margin: 0 auto;
     }
 
-    /* Sidebar polish */
-    section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #f8faff 0%, #eef2ff 100%);
-        border-right: 1px solid #e5e7eb;
+    .prompt-card {
+        border: 1px solid #e8ecf4;
+        border-radius: 14px;
+        padding: 14px;
+        background: #fff;
+        min-height: 114px;
     }
-    section[data-testid="stSidebar"] .stMarkdown h3 {
-        color: #4a4e69;
+    .prompt-title {
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 0.35rem;
     }
-
-    /* Chat bubbles */
+    .prompt-text {
+        color: #475569;
+        font-size: 0.9rem;
+    }
+    .main-card {
+        border: 1px solid #e8ecf4;
+        border-radius: 14px;
+        background: #fff;
+        padding: 12px;
+        margin-top: 1rem;
+    }
     .stChatMessage[data-testid="stChatMessage"] {
         border-radius: 14px;
-        border: 1px solid #eceff5;
-        box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
+        border: 1px solid #e8ecf4;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-
-    /* Top stats cards */
-    .stat-card {
-        border: 1px solid #e8eaf3;
-        border-radius: 14px;
-        padding: 12px 14px;
-        background: rgba(255, 255, 255, 0.84);
-        min-height: 68px;
-    }
-    .stat-label {
-        color: #6b7280;
-        font-size: 0.8rem;
-        margin-bottom: 2px;
-    }
-    .stat-value {
-        color: #111827;
-        font-weight: 800;
-        font-size: 1.2rem;
-    }
-    .hero-chip {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 999px;
-        border: 1px solid #ddd6fe;
-        color: #5b21b6;
-        background: #f5f3ff;
-        font-size: 0.78rem;
-        font-weight: 600;
-        margin-bottom: 10px;
-    }
-
-    /* Status badges */
     .status-ready {
         display: inline-block;
         padding: 4px 14px;
         border-radius: 20px;
-        background: #d4edda;
-        color: #155724;
+        background: #dcfce7;
+        color: #166534;
         font-weight: 600;
         font-size: 0.85rem;
     }
@@ -229,7 +271,17 @@ def ask(question: str, vectorstore, api_key: str, model: str, top_k: int):
 # ── Sidebar ──────────────────────────────────────────────────────────────────
 
 with st.sidebar:
-    st.markdown("### Settings")
+    st.markdown('<div class="brand">Editorial Intelligence</div><div class="brand-sub">v2.4 READY</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sidebar-group-title">MAIN CONSOLE</div>', unsafe_allow_html=True)
+    st.markdown('<div class="menu-item active">💬 Current Chat</div><div class="menu-item">🕘 History</div><div class="menu-item">🧩 Templates</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sidebar-group-title">ACTIVE SESSION</div>', unsafe_allow_html=True)
+
+    st.markdown(
+        f'<div class="session-card">📄 <strong>{st.session_state.doc_count if st.session_state.doc_count else 0} document(s)</strong><br/><small>{"Indexed" if st.session_state.documents_loaded else "Not indexed yet"}</small></div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### Model Config")
     default_key = os.environ.get("GROQ_API_KEY", "")
     if default_key:
         api_key = default_key
@@ -237,10 +289,11 @@ with st.sidebar:
     else:
         api_key = st.text_input("Groq API Key", type="password", placeholder="gsk_...")
         st.caption("[Get a free key at console.groq.com](https://console.groq.com/keys)")
-    model = st.selectbox("Model", ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768", "gemma2-9b-it"])
+    model = st.selectbox("Groq hosted model", ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768", "gemma2-9b-it"])
+    st.caption("These models run on Groq infrastructure.")
 
     st.divider()
-    st.markdown("### Chunking")
+    st.markdown("### Knowledge Base")
     chunk_size = st.slider("Chunk size", 200, 2000, 1000, step=100)
     chunk_overlap = st.slider("Chunk overlap", 0, 500, 200, step=50)
     top_k = st.slider("Top-K results", 1, 10, 3)
@@ -285,31 +338,26 @@ with st.sidebar:
         st.session_state.chat_history = []
         st.rerun()
 
-# ── Main area ────────────────────────────────────────────────────────────────
-
-st.markdown('<p class="main-header">RAG Chatbot</p>', unsafe_allow_html=True)
+st.markdown('<div class="center-wrap">', unsafe_allow_html=True)
+st.markdown('<div class="hero-icon">✦</div>', unsafe_allow_html=True)
+st.markdown('<p class="main-header">How can I help?</p>', unsafe_allow_html=True)
 st.markdown(
-    '<p class="sub-header">Chat with your PDFs, knowledge bases, and datasets using semantic search + LLM</p>',
+    '<p class="sub-header">Your knowledge base is indexed and ready. Start a conversation or select a curated prompt below.</p>',
     unsafe_allow_html=True,
 )
-st.markdown('<span class="hero-chip">Powered by Groq + FAISS + Local Embeddings</span>', unsafe_allow_html=True)
 
-stats_col1, stats_col2, stats_col3 = st.columns(3)
-with stats_col1:
-    st.markdown(
-        f'<div class="stat-card"><div class="stat-label">Status</div><div class="stat-value">{"Ready" if st.session_state.documents_loaded else "Waiting"}</div></div>',
-        unsafe_allow_html=True,
-    )
-with stats_col2:
-    st.markdown(
-        f'<div class="stat-card"><div class="stat-label">Documents</div><div class="stat-value">{st.session_state.doc_count}</div></div>',
-        unsafe_allow_html=True,
-    )
-with stats_col3:
-    st.markdown(
-        f'<div class="stat-card"><div class="stat-label">Indexed chunks</div><div class="stat-value">{st.session_state.chunk_count}</div></div>',
-        unsafe_allow_html=True,
-    )
+card_col1, card_col2 = st.columns(2)
+with card_col1:
+    st.markdown('<div class="prompt-card"><div class="prompt-title">Summarize Strategy</div><div class="prompt-text">Extract key points and major decisions from the uploaded document.</div></div>', unsafe_allow_html=True)
+with card_col2:
+    st.markdown('<div class="prompt-card"><div class="prompt-title">Risk Assessment</div><div class="prompt-text">Identify potential bottlenecks and weak spots in the current plan.</div></div>', unsafe_allow_html=True)
+card_col3, card_col4 = st.columns(2)
+with card_col3:
+    st.markdown('<div class="prompt-card"><div class="prompt-title">Draft Social Copy</div><div class="prompt-text">Generate post ideas based on the strongest insights from the content.</div></div>', unsafe_allow_html=True)
+with card_col4:
+    st.markdown('<div class="prompt-card"><div class="prompt-title">Creative Brainstorm</div><div class="prompt-text">Ask for alternate angles, hooks, and title ideas from your source docs.</div></div>', unsafe_allow_html=True)
+
+st.markdown('<div class="main-card">', unsafe_allow_html=True)
 
 if not st.session_state.documents_loaded:
     st.info("Upload documents in the sidebar and click **Process Documents** to get started.")
@@ -355,3 +403,6 @@ if prompt := st.chat_input("Ask a question about your documents..."):
             "content": answer,
             "sources": sources,
         })
+
+st.markdown('</div>', unsafe_allow_html=True)
+st.markdown('</div>', unsafe_allow_html=True)
