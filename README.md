@@ -11,10 +11,11 @@ Ask questions in a chat interface and get grounded answers with source reference
 
 ## Features
 
+- **100% free** — Groq API (free tier) + local HuggingFace embeddings, no paid API needed
 - **Multi-format upload** — PDF, TXT, CSV, Markdown
-- **Semantic search** — FAISS vector store with OpenAI embeddings
+- **Semantic search** — FAISS vector store with local sentence-transformer embeddings
 - **Conversational** — Chat history with context-aware follow-ups
-- **Configurable** — Chunk size, overlap, top-K, and model selection
+- **Configurable** — Chunk size, overlap, top-K, and model selection (Llama 3.3, Mixtral, Gemma 2)
 - **Source transparency** — View retrieved chunks and file sources for every answer
 
 ## Quick Start
@@ -34,7 +35,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Enter your **OpenAI API key** in the sidebar, upload documents, and start chatting.
+Get a **free Groq API key** at [console.groq.com](https://console.groq.com/keys), enter it in the sidebar, upload documents, and start chatting.
 
 ## How It Works
 
@@ -54,9 +55,9 @@ User Question ──► Embed Query ──► Similarity Search ────┤
 | Component | Technology |
 |-----------|-----------|
 | Frontend | Streamlit |
-| Embeddings | OpenAI `text-embedding-ada-002` |
+| Embeddings | HuggingFace `all-MiniLM-L6-v2` (free, local) |
 | Vector Store | FAISS |
-| LLM | GPT-4o-mini / GPT-4o / GPT-3.5-turbo |
+| LLM | Groq — Llama 3.3 70B / Mixtral / Gemma 2 (free tier) |
 | Document Loaders | LangChain (PDF, CSV, TXT) |
 
 ## License

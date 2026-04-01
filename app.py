@@ -2,11 +2,15 @@ import streamlit as st
 import os
 import tempfile
 from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from langchain_community.document_loaders import PyPDFLoader, TextLoader, CSVLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_community.vectorstores import FAISS
+from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.messages import HumanMessage, AIMessage
 
@@ -23,26 +27,36 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+    .stApp {
+        background: radial-gradient(1200px 500px at 10% -10%, #eef2ff 0%, #ffffff 40%) fixed;
+    }
+
+    [data-testid="stHeader"] {
+        background: rgba(255, 255, 255, 0.65);
+        backdrop-filter: blur(8px);
+    }
+
     /* Main header */
     .main-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(100deg, #4f46e5 0%, #7c3aed 52%, #db2777 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        font-size: 2.4rem;
-        font-weight: 800;
+        font-size: 2.25rem;
+        font-weight: 900;
         margin-bottom: 0;
-        letter-spacing: -0.5px;
+        letter-spacing: -0.4px;
     }
     .sub-header {
-        color: #888;
+        color: #5b6475;
         font-size: 1.05rem;
-        margin-top: -8px;
-        margin-bottom: 24px;
+        margin-top: -6px;
+        margin-bottom: 12px;
     }
 
     /* Sidebar polish */
     section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #f8f9fc 0%, #eef1f8 100%);
+        background: linear-gradient(180deg, #f8faff 0%, #eef2ff 100%);
+        border-right: 1px solid #e5e7eb;
     }
     section[data-testid="stSidebar"] .stMarkdown h3 {
         color: #4a4e69;
@@ -51,6 +65,38 @@ st.markdown("""
     /* Chat bubbles */
     .stChatMessage[data-testid="stChatMessage"] {
         border-radius: 14px;
+        border: 1px solid #eceff5;
+        box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Top stats cards */
+    .stat-card {
+        border: 1px solid #e8eaf3;
+        border-radius: 14px;
+        padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.84);
+        min-height: 68px;
+    }
+    .stat-label {
+        color: #6b7280;
+        font-size: 0.8rem;
+        margin-bottom: 2px;
+    }
+    .stat-value {
+        color: #111827;
+        font-weight: 800;
+        font-size: 1.2rem;
+    }
+    .hero-chip {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid #ddd6fe;
+        color: #5b21b6;
+        background: #f5f3ff;
+        font-size: 0.78rem;
+        font-weight: 600;
+        margin-bottom: 10px;
     }
 
     /* Status badges */
@@ -67,8 +113,8 @@ st.markdown("""
         display: inline-block;
         padding: 4px 14px;
         border-radius: 20px;
-        background: #fff3cd;
-        color: #856404;
+        background: #fef3c7;
+        color: #92400e;
         font-weight: 600;
         font-size: 0.85rem;
     }
@@ -127,10 +173,15 @@ def load_and_chunk(files, chunk_size, chunk_overlap):
     return all_docs, chunks
 
 
-def build_vectorstore(chunks, api_key):
+@st.cache_resource
+def get_embeddings():
+    """Load HuggingFace embeddings (free, runs locally)."""
+    return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+
+
+def build_vectorstore(chunks):
     """Create a FAISS vectorstore from document chunks."""
-    embeddings = OpenAIEmbeddings(api_key=api_key)
-    return FAISS.from_documents(chunks, embeddings)
+    return FAISS.from_documents(chunks, get_embeddings())
 
 
 SYSTEM_PROMPT = """\
@@ -156,7 +207,7 @@ def ask(question: str, vectorstore, api_key: str, model: str, top_k: int):
         ("human", "{question}"),
     ])
 
-    llm = ChatOpenAI(model=model, temperature=0.2, api_key=api_key)
+    llm = ChatGroq(model=model, temperature=0.2, api_key=api_key)
     chain = prompt | llm
 
     history_msgs = []
@@ -179,8 +230,14 @@ def ask(question: str, vectorstore, api_key: str, model: str, top_k: int):
 
 with st.sidebar:
     st.markdown("### Settings")
-    api_key = st.text_input("OpenAI API Key", type="password", placeholder="sk-...")
-    model = st.selectbox("Model", ["gpt-4o-mini", "gpt-4o", "gpt-3.5-turbo"])
+    default_key = os.environ.get("GROQ_API_KEY", "")
+    if default_key:
+        api_key = default_key
+        st.success("API key loaded")
+    else:
+        api_key = st.text_input("Groq API Key", type="password", placeholder="gsk_...")
+        st.caption("[Get a free key at console.groq.com](https://console.groq.com/keys)")
+    model = st.selectbox("Model", ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768", "gemma2-9b-it"])
 
     st.divider()
     st.markdown("### Chunking")
@@ -199,15 +256,13 @@ with st.sidebar:
     process_btn = st.button("Process Documents", type="primary", use_container_width=True)
 
     if process_btn:
-        if not api_key:
-            st.error("Enter your OpenAI API key first.")
-        elif not uploaded:
+        if not uploaded:
             st.error("Upload at least one document.")
         else:
             with st.spinner("Loading & chunking documents..."):
                 docs, chunks = load_and_chunk(uploaded, chunk_size, chunk_overlap)
-            with st.spinner("Building vector index..."):
-                st.session_state.vectorstore = build_vectorstore(chunks, api_key)
+            with st.spinner("Building vector index (first run downloads a small model)..."):
+                st.session_state.vectorstore = build_vectorstore(chunks)
             st.session_state.documents_loaded = True
             st.session_state.doc_count = len(docs)
             st.session_state.chunk_count = len(chunks)
@@ -237,6 +292,24 @@ st.markdown(
     '<p class="sub-header">Chat with your PDFs, knowledge bases, and datasets using semantic search + LLM</p>',
     unsafe_allow_html=True,
 )
+st.markdown('<span class="hero-chip">Powered by Groq + FAISS + Local Embeddings</span>', unsafe_allow_html=True)
+
+stats_col1, stats_col2, stats_col3 = st.columns(3)
+with stats_col1:
+    st.markdown(
+        f'<div class="stat-card"><div class="stat-label">Status</div><div class="stat-value">{"Ready" if st.session_state.documents_loaded else "Waiting"}</div></div>',
+        unsafe_allow_html=True,
+    )
+with stats_col2:
+    st.markdown(
+        f'<div class="stat-card"><div class="stat-label">Documents</div><div class="stat-value">{st.session_state.doc_count}</div></div>',
+        unsafe_allow_html=True,
+    )
+with stats_col3:
+    st.markdown(
+        f'<div class="stat-card"><div class="stat-label">Indexed chunks</div><div class="stat-value">{st.session_state.chunk_count}</div></div>',
+        unsafe_allow_html=True,
+    )
 
 if not st.session_state.documents_loaded:
     st.info("Upload documents in the sidebar and click **Process Documents** to get started.")
@@ -250,7 +323,7 @@ for msg in st.session_state.chat_history:
 
 if prompt := st.chat_input("Ask a question about your documents..."):
     if not api_key:
-        st.error("Enter your OpenAI API key in the sidebar.")
+        st.error("Enter your Groq API key in the sidebar.")
     elif not st.session_state.documents_loaded:
         st.warning("Process your documents first.")
     else:
@@ -269,11 +342,12 @@ if prompt := st.chat_input("Ask a question about your documents..."):
                 )
             st.markdown(answer)
             with st.expander("Sources"):
-                st.write(", ".join(sources))
+                for src in sources:
+                    st.markdown(f"- `{src}`")
             with st.expander("Retrieved chunks"):
                 for i, doc in enumerate(docs, 1):
                     st.markdown(f"**Chunk {i}** — *{doc.metadata.get('source', '')}*")
-                    st.text(doc.page_content[:500])
+                    st.caption(doc.page_content[:500] + ("..." if len(doc.page_content) > 500 else ""))
                     st.divider()
 
         st.session_state.chat_history.append({
